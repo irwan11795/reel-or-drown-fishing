@@ -33,6 +33,7 @@ const ENTRY = {
   rods: 5,
   days: 7,
   rule: 'Every cast makes the lake angrier — and angry water wakes her 8 bosses',
+  counterplay: 'CHUM line -18% anger +3% · FEINT surge = 0% stamina -8% · sell log chain to LEGEND LANCE 1600c',
   rival: 'KAPTEN ROKO',
   legend: 'OLD MOTHER OF THE DEEP',
 } as const;
