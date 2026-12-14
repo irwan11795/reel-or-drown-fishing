@@ -20,7 +20,13 @@
 //   FEINT makes the fish's NEXT surge add 0 tension and costs it 8 stamina.
 //   Fish intent is shown NEXT then THEN and changes which verb is right.
 // - LET GO at landing: release the fish, witnesses +1. CRATE keeps it for
-//   the market. Rival SABLE MARA races you to land 3 bosses in 7 days.
+//   the market; coins arrive only when the crate is SOLD there.
+// - Shop: rods on keys 1-6, baits on keys 7,8,9,0,- (or click a bait row).
+//   Buying a bait spends coins, marks it owned and equips it; Q then cycles
+//   only through owned baits. Every bait in the footer is obtainable.
+// - The week is real: the clock runs 08:00-20:00, then the day rolls over.
+//   Rival SABLE MARA lands a boss every other day. First to 3 bosses wins;
+//   if day 7 ends (or she reaches 3) first, you lose. Win/lose is a state.
 'use strict';
 
 const W = 1280, H = 800;
@@ -86,7 +92,7 @@ const S = {
   phase: 'idle', // idle | cast | wait | fight | landed
   castPower: 0, biteAt: 0, fish: null, tension: 0, dist: 0, stamina: 100,
   intent: ['SURGE', 'DIVE'], intentTimer: 0, chum: 3, feintCd: 0, msg: '',
-  landedFish: null, seed: 7,
+  landedFish: null, seed: 7, over: null, rivalTimer: 0,
 };
 const mul = () => 1 + 0.1 * S.witnesses;
 const snapAt = () => 100 + RODS[S.rod].snapMargin;
@@ -117,8 +123,8 @@ function pickIntent() {
 }
 function landFish() {
   S.phase = 'landed'; S.landedFish = S.fish; S.fish = null;
-  S.dex.add(S.landedFish.name);
-  if (S.landedFish.boss) S.bossesLanded.push(S.landedFish.name);
+  if (!S.landedFish.boss) S.dex.add(S.landedFish.name); // dex counts the 48 species, bosses are separate
+  if (S.landedFish.boss) { S.bossesLanded.push(S.landedFish.name); checkEnd(); }
   S.anger = Math.min(100, S.anger + 6);
   S.msg = `${S.landedFish.name} landed. CRATE it for market, or LET GO and gain a witness (+10% prices).`;
 }
@@ -145,6 +151,34 @@ function crateIt() {
   S.msg = `In the crate. Worth ${crateValue()}c at x${mul().toFixed(1)} — sell at market (S, then L).`;
 }
 
+const BAIT_KEYS = ['7', '8', '9', '0', '-'];
+function buyBait(i) {
+  const b = BAITS[i];
+  if (S.ownedBaits[i]) { S.bait = i; S.msg = `${b.name} equipped — boss +${Math.round(b.attract * 100)}%, tension x${b.damp}.`; return; }
+  if (S.coins < b.price) { S.msg = `Need ${b.price}c for ${b.name} — sell the crate first.`; return; }
+  S.coins -= b.price; S.ownedBaits[i] = true; S.bait = i;
+  S.msg = `Bought ${b.name} for ${b.price}c and equipped it — boss +${Math.round(b.attract * 100)}%, tension x${b.damp}.`;
+}
+function checkEnd() {
+  if (S.over) return;
+  if (S.bossesLanded.length >= 3) S.over = { win: true, why: `You landed 3 bosses on day ${S.day} — the week is yours.` };
+  else if (S.rivalBosses >= 3) S.over = { win: false, why: 'SABLE MARA landed her third boss first.' };
+  else if (S.day > DAYS) S.over = { win: false, why: `Day ${DAYS} ended with ${S.bossesLanded.length}/3 bosses landed.` };
+}
+function advanceTime(dt) {
+  if (S.over) return;
+  S.clock += dt * 2; // 2 game-minutes per real second; a day runs 08:00-20:00
+  if (S.clock >= 20 * 60) {
+    S.day += 1; S.clock = 8 * 60; S.chum = 3;
+    // SABLE MARA lands a boss at the end of every even day.
+    if (S.day % 2 === 1 && S.day <= DAYS + 1 && S.rivalBosses < 3) {
+      S.rivalBosses += 1;
+      S.msg = `Day ${Math.min(S.day, DAYS)}: SABLE MARA landed a boss overnight — rival ${S.rivalBosses}/3, you ${S.bossesLanded.length}/3.`;
+    } else if (S.day <= DAYS) S.msg = `Day ${S.day} of ${DAYS}. First to 3 bosses wins the week.`;
+    checkEnd();
+  }
+}
+
 // ---------- update ----------
 const keys = {};
 let last = performance.now();
@@ -152,6 +186,7 @@ function update(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (S.frozen) { draw(); requestAnimationFrame(update); return; }
   S.feintCd = Math.max(0, S.feintCd - dt);
+  advanceTime(dt);
   if (S.mode === 'fish') {
     if (S.phase === 'cast') { S.castPower = Math.min(100, S.castPower + dt * 90); }
     if (S.phase === 'wait' && now > S.biteAt) { S.phase = 'bite'; S.biteAt = now + 900; S.msg = '! — press SPACE to hook!'; }
@@ -214,9 +249,11 @@ function planLine() {
   const f = S.fish || S.landedFish;
   if (f) {
     const base = f.kg * f.price, bank = Math.round(base * mul()), bonus = bank - base;
-    return `PLAN: ${f.kg} kg x ${f.price}c x ${mul().toFixed(1)} = BANK IF LANDED +${bank}c at market · SNAP = witnesses scatter, lose the +${bonus}c bonus`;
+    return `PLAN: ${f.kg} kg x ${f.price}c x ${mul().toFixed(1)} = CRATE + SELL +${bank}c at market · SNAP = witnesses scatter, lose the +${bonus}c bonus`;
   }
-  return `PLAN: crate ${crateBase()}c x ${mul().toFixed(1)} = ${crateValue()}c at market · release fish to raise the multiplier, never snap`;
+  if (S.crate.length) return `PLAN: crate ${crateBase()}c x ${mul().toFixed(1)} = SELL +${crateValue()}c at market · release fish to raise the multiplier, never snap`;
+  const target = BOSSES.find(b => !S.bossesLanded.includes(b.name));
+  return `PLAN: next ${target.name} ${target.kg} kg x ${target.price}c x ${mul().toFixed(1)} = CRATE + SELL +${Math.round(target.kg * target.price * mul())}c · release fish to raise prices, never snap`;
 }
 function drawPlan() {
   rr(16, 114, W - 32, 50, 10, INK);
@@ -305,8 +342,8 @@ function drawArena() {
     rr(fx - 260, 196, 520, 46, 10, '#fff', INK);
     text(`${f.boss ? 'BOSS · ' : ''}${f.name} · ${f.kg} kg · ${S.dist.toFixed(1)} m OUT`, fx, 220, 23, INK, 'center', 900);
     // intent chips
-    chip(fx - 230, 250, 222, `NEXT: ${S.intent[0]}`, S.intent[0] === 'SURGE' ? 'SLACK or FEINT (X)' : 'HOLD through it', '#f6d8c8', INK);
-    chip(fx + 8, 250, 222, `THEN: ${S.intent[1]}`, S.intent[1] === 'DIVE' ? 'it runs deep — HOLD' : 'plan your verb', '#fff', INK);
+    chip(fx - 230, 250, 222, `NEXT: ${S.intent[0]}`, S.intent[0] === 'SURGE' ? 'SLACK or FEINT (X)' : S.intent[0] === 'DIVE' ? 'runs deep — HOLD' : 'shake +10 — SLACK', '#f6d8c8', INK);
+    chip(fx + 8, 250, 222, `THEN: ${S.intent[1]}`, S.intent[1] === 'DIVE' ? 'it runs deep — HOLD' : S.intent[1] === 'SURGE' ? 'surge +16 — SLACK/FEINT' : 'shake +10 — SLACK', '#fff', INK);
   } else {
     text(S.phase === 'bite' ? '!' : 'CAST — hold SPACE, release to throw', 800, 400, 34, INK, 'center', 900);
     if (S.phase === 'cast') { rr(620, 440, 360, 26, 8, '#fff', INK); rr(624, 444, 352 * S.castPower / 100, 18, 6, GOLD); }
@@ -328,7 +365,7 @@ function drawArena() {
   ctx.beginPath(); ctx.moveTo(mx - 4, snapY); ctx.lineTo(mx + 60, snapY); ctx.stroke();
   text(`${Math.round(S.tension)}%`, mx + 28, my + mh + 20, 20, INK, 'center', 900);
   text(`snap ${snapAt()}`, mx + 28, snapY - 14, 13, RED, 'center', 800);
-  if (f) text(`stamina ${Math.max(0, Math.round(S.stamina))}%`, 800, 592, 20, INK, 'center', 800);
+  if (f) { rr(700, 540, 200, 38, 10, INK); text(`STAMINA ${Math.max(0, Math.round(S.stamina))}%`, 800, 560, 20, '#ffe9a8', 'center', 900); }
   if (S.msg) { rr(250, 600, 780, 40, 10, 'rgba(255,246,221,.95)', INK); text(S.msg, 640, 621, 17, INK, 'center', 700); }
 }
 function drawActions() {
@@ -337,9 +374,10 @@ function drawActions() {
     ['HOLD', 'reel · tension up'], ['SLACK', 'ease · tension down'],
     [`CHUM x${S.chum} (C)`, 'line -18 · anger +4'],
     [`FEINT (X)${S.feintCd > 0 ? ' ' + S.feintCd.toFixed(0) + 's' : ''}`, 'surge = 0 · stamina -8'],
-    ['LET GO (G)', 'release = +1 witness'],
+    S.phase === 'landed' ? ['LET GO (G)', 'release = +1 witness'] : ['LET GO (G)', 'only after landing'],
   ];
-  verbs.forEach(([a, b], i) => chip(16 + i * 196, 655, 188, a, b, i === 4 ? GOLD : '#fff', INK));
+  verbs.forEach(([a, b], i) => chip(16 + i * 196, 655, 188, a, b,
+    i === 4 ? (S.phase === 'landed' ? GOLD : '#d8d2c0') : '#fff', i === 4 && S.phase !== 'landed' ? '#8a8474' : INK));
   rr(1004, 655, 260, 52, 10, INK);
   text(`RIVAL SABLE MARA ${S.rivalBosses}/3`, 1134, 672, 17, '#ffe9a8', 'center', 900);
   text(`YOU ${S.bossesLanded.length}/3 · first to 3 wins the week`, 1134, 694, 14, '#fff', 'center', 700);
@@ -387,7 +425,7 @@ function drawDex() {
 }
 function drawShop() {
   ctx.fillStyle = '#f3e2b8'; ctx.fillRect(0, 170, W, 478);
-  text('ROD & BAIT SHOP — snap margin and bait effects are real numbers', 24, 200, 28, INK, 'left', 900);
+  text('ROD & BAIT SHOP — keys 1-6 buy rods, 7 8 9 0 - buy baits', 24, 200, 28, INK, 'left', 900);
   RODS.forEach((r, i) => {
     const y = 244 + i * 62;
     const owned = S.ownedRods[i], eq = S.rod === i;
@@ -399,7 +437,7 @@ function drawShop() {
   BAITS.forEach((b, i) => {
     const y = 244 + i * 62;
     rr(808, y - 26, 448, 54, 10, S.bait === i ? GOLD : '#fff', INK);
-    text(b.name, 828, y - 8, 19, INK, 'left', 900);
+    text(`${BAIT_KEYS[i]}. ${b.name}`, 828, y - 8, 19, INK, 'left', 900);
     text(`boss +${Math.round(b.attract * 100)}% · tension x${b.damp}`, 828, y + 15, 15, TEAL, 'left', 800);
     text(S.ownedBaits[i] ? (S.bait === i ? 'IN USE' : 'OWNED') : `${b.price}c`, 1236, y, 18, RED, 'right', 900);
   });
@@ -413,6 +451,13 @@ function draw() {
   drawBanner(); drawTitle(); drawPlan();
   if (S.mode === 'dex') drawDex(); else if (S.mode === 'shop') drawShop(); else drawArena();
   drawActions(); drawFooter();
+  if (S.over) {
+    ctx.fillStyle = 'rgba(23,63,58,.72)'; ctx.fillRect(0, 170, W, 478);
+    rr(340, 300, 600, 190, 16, CREAM, INK);
+    text(S.over.win ? 'YOU WIN THE WEEK' : 'SABLE MARA WINS', W / 2, 352, 44, S.over.win ? TEAL : RED, 'center', 900);
+    text(S.over.why, W / 2, 404, 20, INK, 'center', 800);
+    text(`YOU ${S.bossesLanded.length}/3 BOSSES · RIVAL ${S.rivalBosses}/3 · DAY ${Math.min(S.day, DAYS)}/${DAYS} · press R to restart`, W / 2, 448, 18, TEAL, 'center', 800);
+  }
 }
 
 // ---------- input ----------
@@ -432,7 +477,11 @@ function press(k) {
     else S.msg = `Need ${RODS[i].price}c for ${RODS[i].name} — sell the crate first.`;
   }
   else if (k >= '1' && k <= '6' && S.mode === 'fish' && S.phase === 'idle') { S.spot = Number(k) - 1; S.msg = `${SPOTS[S.spot].name}. Boss ${BOSSES[S.spot].name} wakes at anger ${BOSSES[S.spot].angerAt}%.`; }
-  else if (k === 'q') { S.bait = (S.bait + 1) % BAITS.length; if (!S.ownedBaits[S.bait]) S.bait = 0; S.msg = `Bait: ${BAITS[S.bait].name}.`; }
+  else if (S.mode === 'shop' && BAIT_KEYS.includes(k)) buyBait(BAIT_KEYS.indexOf(k));
+  else if (k === 'q') {
+    for (let n = 1; n <= BAITS.length; n++) { const i = (S.bait + n) % BAITS.length; if (S.ownedBaits[i]) { S.bait = i; break; } }
+    S.msg = `Bait: ${BAITS[S.bait].name} (buy more in the shop, keys 7 8 9 0 -).`;
+  }
   else if (k === 'r') location.reload();
 }
 addEventListener('keydown', e => {
@@ -451,7 +500,14 @@ addEventListener('keyup', e => {
     S.anger = Math.min(100, S.anger + 2); S.msg = 'Cast out. Wait for the ! …';
   }
 });
-canvas.addEventListener('pointerdown', () => { keys['mouse'] = true; dispatchEvent(new KeyboardEvent('keydown', { key: ' ' })); });
+canvas.addEventListener('pointerdown', e => {
+  if (S.mode === 'shop') {
+    const r = canvas.getBoundingClientRect();
+    const x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height;
+    if (x >= 808 && x <= 1256) { const i = Math.floor((y - 218) / 62); if (i >= 0 && i < BAITS.length) { buyBait(i); return; } }
+  }
+  keys['mouse'] = true; dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }));
+});
 canvas.addEventListener('pointerup', () => { keys['mouse'] = false; dispatchEvent(new KeyboardEvent('keyup', { key: ' ' })); });
 
 // ---------- screenshot presets (deterministic states of the real game) ----------
@@ -468,7 +524,7 @@ function preset(n) {
     { name: 'Ember Eel', kg: 6, price: 15 },    // 90
     { name: 'Verdigris Vobla', kg: 5, price: 14 },   // 70  (base total 302)
   ];
-  S.day = 4; S.rivalBosses = 1; S.rod = 3; S.ownedRods = [true, true, true, true, false, false];
+  S.day = 4; S.rivalBosses = 1; S.fish = null; S.landedFish = null; S.over = null; S.rod = 3; S.ownedRods = [true, true, true, true, false, false];
   S.bait = 2; S.ownedBaits = [true, true, true, false, false];
   S.dex = new Set([...crateFish.map(f => f.name),
     'Pearl Perch', 'Milk Mullet', 'Shell Bream', 'Chime Chub', 'Bronze Bass', 'Lantern Loach',
@@ -482,14 +538,14 @@ function preset(n) {
   } else if (n === 3) {
     S.mode = 'shop'; S.clock = 13 * 60 + 20; S.coins = 746; S.witnesses = 3; S.anger = 63;
     S.crate = []; S.bossesLanded = [];
-    S.msg = 'Crate sold +362c. Next rod GLASSFIBRE LANCE 1,400c — or save for the SCEPTER.';
+    S.msg = 'Crate sold +362c. BELL WORM (60c, key 9) in use — EMBER SHRIMP 110c next (key 0).';
   } else if (n === 4) {
     S.mode = 'fish'; S.clock = 15 * 60 + 40; S.coins = 746; S.witnesses = 4; S.anger = 71;
     S.spot = 1; S.crate = []; S.bossesLanded = [];
     S.fish = { name: 'IRON JAW', kg: 35, price: 14, boss: true, color: BOSSES[1].color };
     S.phase = 'fight'; S.tension = 76; S.dist = 11.2; S.stamina = 44;
-    S.intent = ['SURGE', 'DIVE'];
-    S.msg = 'NEXT surge +16 would hit 92% — SLACK now, or FEINT it to 0.';
+    S.intent = ['DIVE', 'SHAKE'];
+    S.msg = 'NEXT she dives deep (+6 m) — HOLD through it, then SLACK for the shake.';
   } else {
     S.mode = 'fish'; S.clock = 17 * 60 + 30; S.coins = 1432; S.witnesses = 5; S.anger = 87;
     S.spot = 0; S.crate = []; S.bossesLanded = ['IRON JAW'];
