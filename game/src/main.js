@@ -2,7 +2,10 @@
 // A complete browser fishing game on one canvas. Cast, hook on the bite, then ride the
 // tension meter: hold to reel and the line climbs toward the snap, release and it falls.
 // Every cast and every catch feeds LAKE ANGER — an angrier lake throws bigger, wilder
-// fish and wakes its 8 boss catches. Fill the 36-fish dex, climb 5 rods, and land
+// fish and wakes its 8 boss catches. Counterplay is layered: CHUM (C) dumps 18% line
+// tension at +3% anger, FEINT (X) baits the fish's NEXT surge into empty water so the
+// surge adds 0% and her stamina drops 8%. Sell the day's log, bank the boss money, and
+// the chain buys the LEGEND LANCE. Fill the 36-fish dex, climb 5 rods, and land
 // OLD MOTHER OF THE DEEP (42 kg) before rival KAPTEN ROKO lands his.
 
 const W = 1280, H = 800;
@@ -44,25 +47,48 @@ const BAITS = ['BREAD CRUMB', 'GLASS SHRIMP', 'NIGHT SQUID', 'BELL WORM'];
 // ---------- state ----------
 const S = {
   screen: 'fish', phase: 'idle', // idle | charge | cast | wait | bite | fight | landed | snapped
-  zone: 3, bait: 2, rod: 3, coins: 486, caught: 17, day: 3, clock: 17.6,
+  zone: 3, bait: 2, rod: 3, coins: 696, caught: 17, day: 3, clock: 17.6,
   anger: 87, tension: 98, fishHp: 34, fishMax: 100, dist: 18.4, charge: 0,
+  chum: 3, feintCd: 0, surgeBlockUntil: 0, banked: 896,
   dex: new Set(), bosses: new Set([0, 1, 2, 4, 5]), rivalBosses: 5, rivalName: 'KAPTEN ROKO',
   log: [], banner: '', bannerSub: '', t: 0, biteAt: 0, hookFish: null, msg: '',
   ambient: [], bubbles: [], ripples: [], splash: [],
 };
 for (let i = 0; i < 23; i++) S.dex.add((i * 7) % 36);
-S.log = [
+const LOG_FULL = [
   ['Crown of Teeth', '26.8 kg', 268], ['The Undertaker', '21.4 kg', 214], ['Sorrow Shark', '15.1 kg', 151],
   ['Drowned Knight', '12.0 kg', 120], ['Abyss Lanternfish', '8.6 kg', 86], ['Pressure Perch', '6.4 kg', 64],
-];
+]; // worth 903c unsold
+S.log = [['BELL RINGER', '21.0 kg', 210], ...LOG_FULL.slice(0, 5)]; // Bell banked: worth 1049c
 for (let i = 0; i < 26; i++) S.ambient.push({ x: rr(80, 980), y: rr(430, 700), s: rr(.5, 1.4), v: rr(6, 20) * (rnd() < .5 ? 1 : -1), hue: rr(0, 360) });
 for (let i = 0; i < 70; i++) S.bubbles.push({ x: rr(30, 1010), y: rr(400, 760), r: rr(1, 4), v: rr(8, 30) });
 
-// shot scenes: deterministic crisis frames, the same state the player reaches in play
+// shot scenes: one coherent Day 3, in clock order 2 → 3 → 4 → 1 (cover = the climax).
+// 09:20 dex (anger 54, caught 14, 312c, dex 21, bosses 4/8, banked 512c)
+// 13:05 shop (anger 71, caught 16, 486c, dex 23, bosses 4/8, banked 686c, log 903c)
+// 15:40 BELL RINGER fight (anger 78, caught 16, 486c, bosses 4/8 — she is the TARGET)
+// 17:36 OLD MOTHER fight (anger 87, caught 17, 696c = 486+210 Bell banked, bosses 5/8)
+function setDex(n) { S.dex = new Set(); for (let i = 0; S.dex.size < n; i++) { const f = (i * 7) % 36; if (f % 9 === 8 && !S.bosses.has(Math.floor(f / 9))) continue; S.dex.add(f); } }
 if (SHOT === 1) { S.phase = 'fight'; S.hookFish = 35; S.banner = 'OLD MOTHER OF THE DEEP — 42 kg ON THE LINE!'; S.bannerSub = 'LINE AT 98% · SNAP AT 100% · RELEASE — LET HER RUN!'; }
-if (SHOT === 2) { S.screen = 'dex'; S.phase = 'idle'; S.anger = 64; S.tension = 0; }
-if (SHOT === 3) { S.screen = 'shop'; S.phase = 'idle'; S.anger = 92; S.tension = 0; }
-if (SHOT === 4) { S.phase = 'fight'; S.hookFish = 26; S.zone = 2; S.anger = 78; S.tension = 76; S.fishHp = 58; S.dist = 11.2; S.banner = 'BOSS · BELL RINGER — 21 kg · KAPTEN ROKO IS AT 5/8!'; S.bannerSub = 'LAND HER FIRST OR THE RACE IS HIS · GREEN ZONE DRAINS HER'; }
+if (SHOT === 2) {
+  S.screen = 'dex'; S.phase = 'idle'; S.tension = 0; S.clock = 9 + 20 / 60;
+  S.anger = 54; S.caught = 14; S.coins = 312; S.banked = 512; S.rivalBosses = 4;
+  S.bosses = new Set([0, 1, 4, 5]); setDex(21);
+  S.log = [LOG_FULL[0], LOG_FULL[2], LOG_FULL[4], LOG_FULL[5]]; // worth 569c
+}
+if (SHOT === 3) {
+  S.screen = 'shop'; S.phase = 'idle'; S.tension = 0; S.clock = 13 + 5 / 60;
+  S.anger = 71; S.caught = 16; S.coins = 486; S.banked = 686; S.rivalBosses = 5;
+  S.bosses = new Set([0, 1, 4, 5]); setDex(23); S.log = LOG_FULL;
+}
+if (SHOT === 4) {
+  S.phase = 'fight'; S.hookFish = 26; S.zone = 2; S.clock = 15 + 40 / 60;
+  S.anger = 78; S.tension = 76; S.fishHp = 58; S.dist = 11.2;
+  S.caught = 16; S.coins = 486; S.banked = 686; S.rivalBosses = 5;
+  S.bosses = new Set([0, 1, 4, 5]); setDex(23); S.log = LOG_FULL;
+  S.banner = 'BOSS · BELL RINGER — 21 kg · KAPTEN ROKO IS AT 5/8!';
+  S.bannerSub = 'LAND HER FIRST OR THE RACE IS HIS · GREEN ZONE DRAINS HER';
+}
 if (!SHOT) { S.phase = 'idle'; S.tension = 0; S.anger = 41; S.zone = 0; S.rod = 0; S.coins = 60; S.caught = 0; S.day = 1; S.clock = 7.2; S.dex = new Set(); S.bosses = new Set(); S.rivalBosses = 0; S.log = []; }
 
 // ---------- drawing helpers ----------
@@ -174,7 +200,7 @@ function drawScene() {
 function drawHeroFish() {
   if (S.phase !== 'fight' && S.phase !== 'landed') return;
   const boss = S.hookFish === 35;
-  const fx = boss ? 600 : 590, fy = boss ? 515 : 530, len = boss ? 430 : 330;
+  const fx = boss ? 600 : 590, fy = boss ? 512 : 502, len = boss ? 430 : 330;
   const thrash = Math.sin(S.t * 9) * .05;
   ctx.save(); ctx.translate(fx, fy); ctx.rotate(thrash - .12); ctx.translate(-fx, -fy);
   fishShape(fx, fy, len, boss ? '#e4572e' : '#d98e04', '#ffe8b3', -1);
@@ -192,14 +218,22 @@ function drawHeroFish() {
   font(40); ctx.lineWidth = 8;
   ctx.strokeText(`+${Math.round(kg * 10)}c`, fx + 6, fy + 38); ctx.fillStyle = '#ffd166'; ctx.fillText(`+${Math.round(kg * 10)}c`, fx + 6, fy + 38);
   ctx.restore();
+}
+function drawIntent(fx, fy, name, kg) {
   // 4) fish intent: NEXT then THEN
   const surge = S.tension >= 85;
   rrect(fx - 372, fy - 164, 286, 38, 12, CORAL, INK);
   text(surge ? 'NEXT: SURGE +16% LINE' : 'NEXT: RUNS DEEP', fx - 229, fy - 144, 17, '#fffdf4', 'center');
   rrect(fx + 92, fy - 164, 286, 38, 12, INK, INK);
   text(surge ? 'THEN: DIVE — SNAP RISK' : 'THEN: TIRES IN GREEN', fx + 235, fy - 144, 17, '#ffd166', 'center');
-  rrect(fx - 230, fy + 92, 460, 38, 19, PAPER, INK);
-  text(`${name.replace('BOSS · ','')} · ${kg} kg · ${S.dist.toFixed(1)} m OUT`, fx, fy + 111, 18, CORAL, 'center');
+  // counterplay chips: the verbs that answer NEXT/THEN, with their numbers
+  rrect(fx - 372, fy - 118, 286, 34, 12, '#fff3cf', INK);
+  text(`C · CHUM ×${S.chum} → LINE −18%`, fx - 229, fy - 101, 16, '#8a5a00', 'center');
+  rrect(fx + 92, fy - 118, 286, 34, 12, '#d9f0e4', INK);
+  text('X · FEINT → SURGE = 0%', fx + 235, fy - 101, 16, '#1d6b45', 'center');
+  // nameplate clear of the tension panel (panel top = 642)
+  rrect(fx - 230, fy + 82, 460, 38, 19, PAPER, INK);
+  text(`${name.replace('BOSS · ','')} · ${kg} kg · ${S.dist.toFixed(1)} m OUT`, fx, fy + 101, 18, CORAL, 'center');
 }
 
 function drawHUD() {
@@ -217,24 +251,24 @@ function drawHUD() {
   text(ZONES[S.zone].name, 1246, 80, 17, TEAL, 'right');
   // giant anger badge
   const pulse = 1 + Math.sin(S.t * 5) * .02;
-  ctx.save(); ctx.translate(505, 146); ctx.scale(pulse, pulse);
+  ctx.save(); ctx.translate(640, 146); ctx.scale(pulse, pulse);
   rrect(-245, -36, 490, 72, 22, S.anger >= 80 ? CORAL : '#f2a007', INK);
   text(`LAKE ANGER ${Math.round(S.anger)}%`, 0, -10, 38, '#fffdf4', 'center');
   text('ANGRY = BIGGER FISH · 85%+ WAKES A BOSS', 0, 19, 14, '#fff3cf', 'center');
   ctx.restore();
   // anger pips
-  for (let i = 0; i < 10; i++) { ctx.fillStyle = S.anger >= (i + 1) * 10 ? CORAL : '#e8dcc0'; ctx.beginPath(); ctx.arc(372 + i * 30, 194, 9, 0, 7); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke(); }
+  for (let i = 0; i < 10; i++) { ctx.fillStyle = S.anger >= (i + 1) * 10 ? CORAL : '#e8dcc0'; ctx.beginPath(); ctx.arc(507 + i * 30, 194, 9, 0, 7); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke(); }
   if (S.banner) {
-    rrect(150, 208, 730, 58, 16, 'rgba(23,58,58,.92)');
-    text(S.banner, 515, 227, 21, '#ffd166', 'center');
-    text(S.bannerSub, 515, 251, 14, CREAM, 'center');
+    rrect(250, 208, 730, 58, 16, 'rgba(23,58,58,.92)');
+    text(S.banner, 615, 227, 21, '#ffd166', 'center');
+    text(S.bannerSub, 615, 251, 14, CREAM, 'center');
   }
   // 2) PLAN strip mid-frame: the catch equation, end result computed in-frame
   if (S.phase === 'fight' && S.hookFish != null) {
     const kg = FISH[S.hookFish][1], bank = Math.round(kg * 10);
-    rrect(292, 284, 714, 54, 14, '#fff3cf', INK);
-    text(`PLAN: ${kg} kg × 10c = BANK +${bank}c · YOU LOSE 0`, 649, 301, 20, INK, 'center');
-    text(`RELEASE → LINE ${Math.round(S.tension)}% FALLS TO GREEN · HOLD = SNAP AT 100%, LOSE ${bank}c`, 649, 324, 15, CORAL, 'center');
+    rrect(330, 284, 680, 54, 14, '#fff3cf', INK);
+    text(`PLAN: ${kg} kg × 10c = BANK +${bank}c · YOU LOSE 0`, 670, 301, 20, INK, 'center');
+    text(`RELEASE → LINE ${Math.round(S.tension)}% FALLS TO GREEN · CHUM −18% · FEINT KILLS THE SURGE`, 670, 324, 15, CORAL, 'center');
   }
   // left anger thermometer
   rrect(16, 300, 54, 330, 16, 'rgba(255,253,244,.92)', INK);
@@ -245,7 +279,7 @@ function drawHUD() {
   // right ledger
   rrect(1024, 110, 242, 522, 18, 'rgba(255,253,244,.95)', INK);
   text('LAKE LEDGER', 1044, 134, 20, INK);
-  text(`Day ${S.day}/7 · worth ${S.log.reduce((a, l) => a + l[2], 0)}c`, 1044, 157, 13, TEAL, 'left', false);
+  text(`Day ${S.day}/7 · banked ${S.banked}c · log ${S.log.reduce((a, l) => a + l[2], 0)}c`, 1044, 157, 13, TEAL, 'left', false);
   let y = 184;
   for (const [n, w, v] of S.log.slice(0, 6)) {
     fishShape(1066, y, 40, '#4fa8a0', '#ffe8b3', 1, false);
@@ -254,9 +288,16 @@ function drawHUD() {
     y += 34;
   }
   text('8 BOSS CATCHES', 1044, y + 6, 15, CORAL); y += 30;
+  const fightingBoss = (S.phase === 'fight' && S.hookFish != null && FISH[S.hookFish][0].startsWith('BOSS'))
+    ? Math.floor(S.hookFish / 9) : -1;
   BOSSES.forEach((b, i) => {
-    text(S.bosses.has(i) ? '✓' : '○', 1046, y, 15, S.bosses.has(i) ? TEAL : '#b09a6a');
-    text(b, 1070, y, 12.5, S.bosses.has(i) ? INK : '#8a7a55');
+    if (i === fightingBoss) {
+      text('▶', 1046, y, 14, CORAL);
+      text(`${b.replace(' OF THE DEEP','')} · FIGHTING`, 1070, y, 12, CORAL);
+    } else {
+      text(S.bosses.has(i) ? '✓' : '○', 1046, y, 15, S.bosses.has(i) ? TEAL : '#b09a6a');
+      text(b, 1070, y, 12.5, S.bosses.has(i) ? INK : '#8a7a55');
+    }
     y += 18;
   });
   y += 8; text('RACE TO THE LEGEND', 1044, y, 14, '#7a2e5a'); y += 24;
@@ -276,11 +317,11 @@ function drawHUD() {
   text('45%', 36 + 952 * .45, 716, 12, '#2e9e5b', 'center'); text('85%', 36 + 952 * .85, 716, 12, '#2e9e5b', 'center');
   text('SNAP 100%', 988, 716, 12, CORAL, 'right');
   ZONES.forEach((z, i) => {
-    const x = 36 + i * 178;
-    rrect(x, 722, 168, 26, 10, i === S.zone ? TEAL : '#efe3c2', INK);
-    text(`${i + 1} ${z.name}`, x + 84, 735, 11.5, i === S.zone ? '#fffdf4' : INK, 'center');
+    const x = 36 + i * 158;
+    rrect(x, 722, 150, 26, 10, i === S.zone ? TEAL : '#efe3c2', INK);
+    text(`${i + 1} ${z.name}`, x + 75, 735, 10.5, i === S.zone ? '#fffdf4' : INK, 'center');
   });
-  text(`${BAITS[S.bait]} (Q) · DEX (M) · SHOP (S)`, 988, 735, 13, INK, 'right');
+  text(`${BAITS[S.bait]} (Q) · C CHUM · X FEINT · M DEX · S SHOP`, 988, 735, 12, INK, 'right');
   rrect(84, 596, 222, 32, 16, PAPER, INK);
   text(`★ KAPTEN ROKO · BOSSES ${S.rivalBosses}/8`, 195, 613, 14, '#7a2e5a', 'center');
   // 5) footer content counts, giant
@@ -289,24 +330,41 @@ function drawHUD() {
   if (S.msg) { rrect(340, 596, 600, 40, 20, 'rgba(23,58,58,.92)'); text(S.msg, 640, 616, 17, '#ffd166', 'center'); }
 }
 
+function drawChrome() {
+  rrect(0, 0, W, 48, 0, INK);
+  text('EVERY CAST MAKES THE LAKE ANGRIER — AND ANGRY WATER WAKES HER 8 BOSSES', 640, 25, 25, '#ffd166', 'center');
+  rrect(14, 56, 1252, 46, 14, 'rgba(255,253,244,.94)', INK);
+  text('REEL OR DROWN', 32, 80, 23, INK);
+  text(`DAY ${S.day}/7 · ${String(Math.floor(S.clock)).padStart(2, '0')}:${String(Math.floor((S.clock % 1) * 60)).padStart(2, '0')}`, 292, 80, 16, TEAL);
+  text(`● ${S.coins} COINS`, 462, 80, 17, '#b97a04');
+  text(`CAUGHT ${S.caught}`, 618, 80, 17, INK);
+  text(`DEX ${S.dex.size}/36`, 752, 80, 17, INK);
+  text(`BOSSES ${S.bosses.size}/8`, 868, 80, 17, CORAL);
+  text(ZONES[S.zone].name, 1246, 80, 17, TEAL, 'right');
+  rrect(0, 760, W, 40, 0, INK);
+  text('36 NAMED FISH · 8 BOSS CATCHES · 4 SPOTS · 4 BAITS · 5 RODS · 7 DAYS', 640, 781, 24, '#ffd166', 'center');
+}
 function drawDex() {
-  drawScene(); drawHUD();
-  rrect(90, 92, 1100, 616, 22, 'rgba(255,253,244,.97)', INK);
+  drawScene(); drawChrome();
+  rrect(90, 92, 1100, 616, 22, PAPER, INK);
   text(`FISH DEX — ${S.dex.size} OF 36 NAMED FISH`, 640, 132, 30, INK, 'center');
   text('EVERY CAST RAISES LAKE ANGER · ANGER TIERS WAKE THE 8 BOSS CATCHES', 640, 164, 15, CORAL, 'center');
   FISH.forEach((f, i) => {
-    const col = i % 4, row = Math.floor(i / 4), x = 150 + col * 256, y = 196 + row * 54;
+    const col = i % 4, row = Math.floor(i / 4), x = 150 + col * 256, y = 186 + row * 48;
     const got = S.dex.has(i), boss = f[0].startsWith('BOSS');
-    rrect(x, y, 244, 46, 12, boss ? '#ffe3d3' : '#f6ecd2', boss ? CORAL : '#d8c69a');
-    fishShape(x + 34, y + 23, 52, got ? (boss ? CORAL : TEAL) : '#c9bfa5', '#ffe8b3', 1, false);
-    text(got ? f[0] : '??? UNDISCOVERED', x + 70, y + 15, 12.5, got ? INK : '#a08c5f');
-    text(got ? `${f[1]} kg · ${ZONES[Math.floor(i / 9)].name}` : ZONES[Math.floor(i / 9)].name, x + 70, y + 32, 11, '#8a6d3b', 'left', false);
+    rrect(x, y, 244, 42, 12, boss ? '#ffe3d3' : '#f6ecd2', boss ? CORAL : '#d8c69a');
+    fishShape(x + 34, y + 21, 52, got ? (boss ? CORAL : TEAL) : '#c9bfa5', '#ffe8b3', 1, false);
+    text(got ? f[0] : '??? UNDISCOVERED', x + 70, y + 14, 12.5, got ? INK : '#a08c5f');
+    text(got ? `${f[1]} kg · ${ZONES[Math.floor(i / 9)].name}` : ZONES[Math.floor(i / 9)].name, x + 70, y + 30, 11, '#8a6d3b', 'left', false);
   });
-  text('M / F — BACK TO FISHING', 640, 682, 15, TEAL, 'center');
+  const logWorth = S.log.reduce((a, l) => a + l[2], 0);
+  rrect(150, 624, 980, 38, 14, '#fff3cf', INK);
+  text(`WINNING DAY: BANKED ${S.banked}c + LOG ${logWorth}c → SELL = ${S.coins + logWorth}c · BELL +210c · MOTHER +420c = ${S.coins + logWorth + 630}c / LANCE 1,600c`, 640, 643, 16, INK, 'center');
+  text('M / F — BACK TO FISHING', 640, 690, 15, TEAL, 'center');
 }
 function drawShop() {
-  drawScene(); drawHUD();
-  rrect(90, 92, 1100, 616, 22, 'rgba(255,253,244,.97)', INK);
+  drawScene(); drawChrome();
+  rrect(90, 92, 1100, 616, 22, PAPER, INK);
   text('ROD SHOP — CLIMB TO THE LEGEND LANCE', 640, 134, 29, INK, 'center');
   text(`● ${S.coins} COINS · STRONGER ROD = FASTER DRAIN, SAFER LINE`, 640, 166, 15, '#b97a04', 'center');
   RODS.forEach((r, i) => {
@@ -315,9 +373,11 @@ function drawShop() {
     ctx.strokeStyle = '#7a4a21'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(270, y + 48); ctx.quadraticCurveTo(360, y + 6, 470, y + 14); ctx.stroke();
     text(`${i + 1}. ${r[0]}`, 500, y + 22, 20, INK);
     text(`drain x${r[2].toFixed(2)} · snap margin +${i * 3}%`, 500, y + 46, 14, TEAL, 'left', false);
-    text(owned ? (i === S.rod ? 'EQUIPPED' : 'OWNED') : `${r[1]}c — PRESS ${i + 1}`, 1020, y + 34, 17, owned ? TEAL : CORAL, 'right');
+    text(owned ? `${i === S.rod ? 'EQUIPPED' : 'OWNED'} · ${r[1]}c` : `${r[1]}c — PRESS ${i + 1}`, 1020, y + 34, 17, owned ? TEAL : CORAL, 'right');
   });
-  text(`LAKE ANGER ${Math.round(S.anger)}% — THE LAKE IS FURIOUS. BOSS FISH ARE BITING.`, 640, 636, 17, CORAL, 'center');
+  const logWorth = S.log.reduce((a, l) => a + l[2], 0);
+  rrect(150, 612, 980, 40, 14, '#fff3cf', INK);
+  text(`SELL LOG +${logWorth}c → ${S.coins + logWorth}c · BELL +210c · MOTHER +420c = ${S.coins + logWorth + 630}c ≥ LEGEND LANCE 1,600c`, 640, 632, 17, INK, 'center');
   text('S / F — BACK TO FISHING', 640, 672, 15, TEAL, 'center');
 }
 
@@ -326,19 +386,27 @@ function draw() {
   if (S.screen === 'dex') return drawDex();
   if (S.screen === 'shop') return drawShop();
   drawScene();
+  drawHeroFish();
+  // line over the water (halo + core, readable at thumbnail), panels may cover its top
   const lean = S.phase === 'fight' ? -.14 : 0;
-  const tip = angler(238, 388, 1.25, '#e4572e', '#f2a007', S.phase === 'fight' ? -.72 : -.45, lean);
-  // line
-  ctx.strokeStyle = S.tension >= 90 ? CORAL : 'rgba(23,58,58,.75)'; ctx.lineWidth = S.tension >= 90 ? 3.5 : 2;
-  ctx.beginPath(); ctx.moveTo(tip.tipX, tip.tipY);
-  if (S.phase === 'fight') ctx.quadraticCurveTo(520, 430, 500, 520);
-  else if (S.phase === 'wait' || S.phase === 'bite') ctx.quadraticCurveTo(480, 380, 560, 402);
-  else ctx.quadraticCurveTo(430, 330, 520, 398);
-  ctx.stroke();
+  const rodTip = { tipX: 150 + (38 + Math.cos(S.phase === 'fight' ? -.38 : -.3) * 150) * 1.35,
+                   tipY: 402 + (-78 + Math.sin(S.phase === 'fight' ? -.38 : -.3) * 150) * 1.35 };
+  const mouthX = S.hookFish === 35 ? 412 : 452, mouthY = S.hookFish === 35 ? 528 : 516;
+  ctx.lineCap = 'round';
+  for (const [w, col] of [[7, 'rgba(255,253,244,.9)'], [3.5, S.tension >= 90 ? CORAL : INK]]) {
+    ctx.strokeStyle = col; ctx.lineWidth = w;
+    ctx.beginPath(); ctx.moveTo(rodTip.tipX, rodTip.tipY);
+    if (S.phase === 'fight') ctx.quadraticCurveTo(400, 420, mouthX, mouthY);
+    else if (S.phase === 'wait' || S.phase === 'bite') ctx.quadraticCurveTo(480, 380, 560, 402);
+    else ctx.quadraticCurveTo(430, 330, 520, 398);
+    ctx.stroke();
+  }
+  if (S.phase === 'fight' && S.hookFish != null) drawIntent(S.hookFish === 35 ? 600 : 590, S.hookFish === 35 ? 512 : 502, FISH[S.hookFish][0], FISH[S.hookFish][1]);
+  drawHUD();
+  // angler LAST, in the foreground, never hidden behind a panel
+  angler(150, 402, 1.35, '#e4572e', '#f2a007', S.phase === 'fight' ? -.38 : -.3, lean);
   if (S.phase === 'bite') { text('!', 560, 356, 54, CORAL, 'center'); }
   if (S.phase === 'charge') { bar(180, 250, 220, 22, S.charge / 100, GOLD); text('CAST POWER', 290, 236, 14, INK, 'center'); }
-  drawHeroFish();
-  drawHUD();
   if (S.phase === 'idle' && !SHOT) { rrect(390, 268, 500, 44, 22, 'rgba(23,58,58,.92)'); text('HOLD SPACE / MOUSE TO CHARGE A CAST', 640, 290, 18, '#ffd166', 'center'); }
 }
 
@@ -360,7 +428,7 @@ function hook() {
 }
 function land() {
   const f = FISH[S.hookFish], value = Math.round(f[1] * 10);
-  S.coins += value; S.caught++; S.dex.add(S.hookFish);
+  S.coins += value; S.banked += value; S.caught++; S.dex.add(S.hookFish);
   S.log.unshift([f[0].replace('BOSS · ', ''), `${f[1]} kg`, value]); S.log = S.log.slice(0, 8);
   S.anger = Math.min(100, S.anger + 4 + f[1] / 4);
   if (f[0].startsWith('BOSS')) {
@@ -371,6 +439,23 @@ function land() {
   S.bannerSub = `LAKE ANGER ${Math.round(S.anger)}% — SHE REMEMBERS EVERY CAST`;
   S.phase = 'idle'; S.tension = 0; S.msg = '';
   if (rnd() < .3 && S.rivalBosses < 8) { S.rivalBosses++; S.msg = `KAPTEN ROKO LANDED A BOSS — HE IS AT ${S.rivalBosses}/8!`; }
+}
+function chum() {
+  if (S.phase !== 'fight' || S.chum <= 0) return;
+  S.chum--; S.tension = Math.max(0, S.tension - 18); S.anger = Math.min(100, S.anger + 3);
+  S.msg = `CHUM! LINE −18% · ANGER +3% · ${S.chum} LEFT`; statusEl.textContent = S.msg;
+}
+function feint() {
+  if (S.phase !== 'fight' || S.t < S.feintCd) return;
+  S.feintCd = S.t + 6; S.surgeBlockUntil = S.t + 4;
+  S.fishHp = Math.max(1, S.fishHp - 8); S.tension = Math.min(99, S.tension + 6);
+  S.msg = 'FEINT! HER SURGE HITS EMPTY WATER — STAMINA −8%'; statusEl.textContent = S.msg;
+}
+function sellLog() {
+  const worth = S.log.reduce((a, l) => a + l[2], 0);
+  if (!worth) { S.msg = 'LOG EMPTY — CATCH SOMETHING FIRST'; return; }
+  S.coins += worth; S.banked += worth; S.log = [];
+  S.msg = `SOLD THE LOG +${worth}c → ${S.coins}c`; statusEl.textContent = S.msg;
 }
 function snap() {
   S.phase = 'idle'; S.tension = 0; S.anger = Math.min(100, S.anger + 6);
@@ -386,7 +471,7 @@ function step(now) {
     for (let i = 0; i < 3; i++) S.splash.push({ x: rr(420, 860), y: rr(400, 470), r: rr(2, 6) });
     S.splash = S.splash.slice(-40);
     if (!SHOT) {
-      const surge = Math.sin(S.t * 1.7) > .55 ? 16 : 0;
+      const surge = (Math.sin(S.t * 1.7) > .55 && S.t >= S.surgeBlockUntil) ? 16 : 0;
       S.tension += (holding ? 26 + surge : -34) * dt;
       if (S.tension >= 45 && S.tension <= 85) { S.fishHp -= 11 * RODS[S.rod][2] * dt; S.dist = Math.max(2, S.dist - dt * 1.4); }
       if (S.tension >= 100) snap();
@@ -417,6 +502,9 @@ addEventListener('keydown', e => {
   else if (k >= '1' && k <= '4') { if (S.screen === 'shop') buy(Number(k) - 1); else S.zone = Number(k) - 1; }
   else if (k === '5' && S.screen === 'shop') buy(4);
   else if (k === 'q') S.bait = (S.bait + 1) % BAITS.length;
+  else if (k === 'c') chum();
+  else if (k === 'x') feint();
+  else if (k === 'l' && S.screen === 'shop') sellLog();
   else if (k === 'm') S.screen = S.screen === 'dex' ? 'fish' : 'dex';
   else if (k === 's') S.screen = S.screen === 'shop' ? 'fish' : 'shop';
   else if (k === 'f') S.screen = 'fish';
