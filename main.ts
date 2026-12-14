@@ -22,7 +22,7 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 
 // TIDE LEDGER entry configuration — this entry's own authored settings.
 const ENTRY = {
-  title: 'TIDE LEDGER — 48 Named Fish, 6 Bosses, and Every Release Raises the Price',
+  title: 'CLOCKWORK TIDE — 48 Named Fish, 6 Bosses, and Every Cast Winds the Sea to Midnight',
   competition: 'best-fishing-game-20261213-1200',
   cover: 'screenshots/1-play.jpg',
   canvas: { width: 1280, height: 800 },
@@ -31,12 +31,12 @@ const ENTRY = {
   spots: 6,
   baits: 5,
   rods: 6,
-  days: 7,
-  rule: 'Every fish you release raises the price of the next catch +10% — a snapped line resets it to x1.0',
-  economy: 'one path only: coins arrive when the crate sells at market, at the standing witness multiplier',
-  counterplay: 'HOLD/SLACK tension, CHUM line -18 anger +4, FEINT surge = 0 stamina -8, LET GO gains a witness',
+  days: 7, // nights 21:00-06:00, wound cast by cast
+  rule: 'Every cast winds the sea clock +1 hour — bosses bite only at midnight (00:00)',
+  economy: 'one path only: coins arrive when the crate sells at market',
+  counterplay: 'HOLD/SLACK tension, CHUM line -18, FEINT strike = 0 stamina -8, LET GO rewinds the sea clock 1 hour, STILLWATER ROE holds the clock every second cast',
   rival: 'SABLE MARA',
-  legend: 'PEARL MOTHER',
+  legend: 'MIDNIGHT MOTHER',
 } as const;
 console.log(`handing in ${ENTRY.title} (${ENTRY.namedFish} named fish, ${ENTRY.bosses} bosses, ${ENTRY.rods} rods, rival ${ENTRY.rival})`);
 
