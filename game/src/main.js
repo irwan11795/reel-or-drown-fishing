@@ -169,8 +169,6 @@ function drawScene() {
   ctx.fillStyle = '#b54434'; ctx.beginPath(); ctx.moveTo(bx - 74, by); ctx.lineTo(bx + 78, by); ctx.lineTo(bx + 54, by + 26); ctx.lineTo(bx - 50, by + 26); ctx.closePath(); ctx.fill();
   ctx.fillStyle = CREAM; ctx.fillRect(bx - 74, by - 7, 152, 8);
   angler(bx - 18, by - 4, .62, '#7a2e5a', '#173a3a', -.5, .06);
-  rrect(bx - 88, by - 118, 176, 30, 15, PAPER, INK);
-  text(`★ KAPTEN ROKO · BOSSES ${S.rivalBosses}/8`, bx, by - 103, 14, '#7a2e5a', 'center');
 }
 
 function drawHeroFish() {
@@ -186,33 +184,57 @@ function drawHeroFish() {
   for (let i = 0; i < 5; i++) { const x = fx - 150 + i * 42; ctx.beginPath(); ctx.moveTo(x, fy - 66); ctx.lineTo(x + 14, fy - 104 - (i === 2 ? 22 : 0)); ctx.lineTo(x + 28, fy - 66); ctx.closePath(); ctx.fill(); }
   for (const p of S.splash) { ctx.fillStyle = 'rgba(255,253,244,.9)'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); }
   const name = FISH[S.hookFish][0], kg = FISH[S.hookFish][1];
+  // 3) giant numbers ON the fish body: weight + coin value
+  ctx.save();
+  font(74); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(23,58,58,.85)';
+  ctx.strokeText(`${kg} kg`, fx + 6, fy - 16); ctx.fillStyle = '#fffdf4'; ctx.fillText(`${kg} kg`, fx + 6, fy - 16);
+  font(40); ctx.lineWidth = 8;
+  ctx.strokeText(`+${Math.round(kg * 10)}c`, fx + 6, fy + 38); ctx.fillStyle = '#ffd166'; ctx.fillText(`+${Math.round(kg * 10)}c`, fx + 6, fy + 38);
+  ctx.restore();
+  // 4) fish intent: NEXT then THEN
+  const surge = S.tension >= 85;
+  rrect(fx - 372, fy - 164, 286, 38, 12, CORAL, INK);
+  text(surge ? 'NEXT: SURGE +16% LINE' : 'NEXT: RUNS DEEP', fx - 229, fy - 144, 17, '#fffdf4', 'center');
+  rrect(fx + 92, fy - 164, 286, 38, 12, INK, INK);
+  text(surge ? 'THEN: DIVE — SNAP RISK' : 'THEN: TIRES IN GREEN', fx + 235, fy - 144, 17, '#ffd166', 'center');
   rrect(fx - 230, fy + 92, 460, 38, 19, PAPER, INK);
   text(`${name.replace('BOSS · ','')} · ${kg} kg · ${S.dist.toFixed(1)} m OUT`, fx, fy + 111, 18, CORAL, 'center');
 }
 
 function drawHUD() {
-  // top bar
-  rrect(14, 12, 1252, 52, 16, 'rgba(255,253,244,.94)', INK);
-  text('REEL OR DROWN', 32, 38, 25, INK);
-  text(`DAY ${S.day} · ${String(Math.floor(S.clock)).padStart(2, '0')}:${String(Math.floor((S.clock % 1) * 60)).padStart(2, '0')}`, 300, 38, 17, TEAL);
-  text(`● ${S.coins} COINS`, 470, 38, 18, '#b97a04');
-  text(`CAUGHT ${S.caught}`, 630, 38, 18, INK);
-  text(`DEX ${S.dex.size}/36`, 770, 38, 18, INK);
-  text(`BOSSES ${S.bosses.size}/8`, 890, 38, 18, CORAL);
-  text(ZONES[S.zone].name, 1246, 38, 18, TEAL, 'right');
+  // 1) TOP BANNER = THE ONE UNIQUE RULE, one sentence (top-10 roguelike grammar)
+  rrect(0, 0, W, 48, 0, INK);
+  text('EVERY CAST MAKES THE LAKE ANGRIER — AND ANGRY WATER WAKES HER 8 BOSSES', 640, 25, 25, '#ffd166', 'center');
+  // stats bar
+  rrect(14, 56, 1252, 46, 14, 'rgba(255,253,244,.94)', INK);
+  text('REEL OR DROWN', 32, 80, 23, INK);
+  text(`DAY ${S.day}/7 · ${String(Math.floor(S.clock)).padStart(2, '0')}:${String(Math.floor((S.clock % 1) * 60)).padStart(2, '0')}`, 292, 80, 16, TEAL);
+  text(`● ${S.coins} COINS`, 462, 80, 17, '#b97a04');
+  text(`CAUGHT ${S.caught}`, 618, 80, 17, INK);
+  text(`DEX ${S.dex.size}/36`, 752, 80, 17, INK);
+  text(`BOSSES ${S.bosses.size}/8`, 868, 80, 17, CORAL);
+  text(ZONES[S.zone].name, 1246, 80, 17, TEAL, 'right');
   // giant anger badge
   const pulse = 1 + Math.sin(S.t * 5) * .02;
-  ctx.save(); ctx.translate(640, 116); ctx.scale(pulse, pulse);
-  rrect(-250, -40, 500, 80, 24, S.anger >= 80 ? CORAL : '#f2a007', INK);
-  text(`LAKE ANGER ${Math.round(S.anger)}%`, 0, -12, 40, '#fffdf4', 'center');
-  text('EVERY CAST MAKES HER ANGRIER · ANGRY = BIGGER FISH', 0, 20, 14, '#fff3cf', 'center');
+  ctx.save(); ctx.translate(505, 146); ctx.scale(pulse, pulse);
+  rrect(-245, -36, 490, 72, 22, S.anger >= 80 ? CORAL : '#f2a007', INK);
+  text(`LAKE ANGER ${Math.round(S.anger)}%`, 0, -10, 38, '#fffdf4', 'center');
+  text('ANGRY = BIGGER FISH · 85%+ WAKES A BOSS', 0, 19, 14, '#fff3cf', 'center');
   ctx.restore();
   // anger pips
-  for (let i = 0; i < 10; i++) { ctx.fillStyle = S.anger >= (i + 1) * 10 ? CORAL : '#e8dcc0'; ctx.beginPath(); ctx.arc(505 + i * 30, 168, 10, 0, 7); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke(); }
+  for (let i = 0; i < 10; i++) { ctx.fillStyle = S.anger >= (i + 1) * 10 ? CORAL : '#e8dcc0'; ctx.beginPath(); ctx.arc(372 + i * 30, 194, 9, 0, 7); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke(); }
   if (S.banner) {
-    rrect(240, 188, 800, 62, 16, 'rgba(23,58,58,.92)');
-    text(S.banner, 640, 208, 22, '#ffd166', 'center');
-    text(S.bannerSub, 640, 234, 15, CREAM, 'center');
+    rrect(150, 208, 730, 58, 16, 'rgba(23,58,58,.92)');
+    text(S.banner, 515, 227, 21, '#ffd166', 'center');
+    text(S.bannerSub, 515, 251, 14, CREAM, 'center');
+  }
+  // 2) PLAN strip mid-frame: the catch equation, end result computed in-frame
+  if (S.phase === 'fight' && S.hookFish != null) {
+    const kg = FISH[S.hookFish][1], bank = Math.round(kg * 10);
+    rrect(292, 284, 714, 54, 14, '#fff3cf', INK);
+    text(`PLAN: ${kg} kg × 10c = BANK +${bank}c · YOU LOSE 0`, 649, 301, 20, INK, 'center');
+    text(`RELEASE → LINE ${Math.round(S.tension)}% FALLS TO GREEN · HOLD = SNAP AT 100%, LOSE ${bank}c`, 649, 324, 15, CORAL, 'center');
   }
   // left anger thermometer
   rrect(16, 300, 54, 330, 16, 'rgba(255,253,244,.92)', INK);
@@ -221,21 +243,21 @@ function drawHUD() {
   rrect(30, 570 - ah, 26, ah, 10, S.anger >= 80 ? CORAL : GOLD);
   text(`${Math.round(S.anger)}%`, 43, 606, 15, CORAL, 'center');
   // right ledger
-  rrect(1024, 76, 242, 560, 18, 'rgba(255,253,244,.95)', INK);
-  text('LAKE LEDGER', 1044, 102, 20, INK);
-  text(`Day ${S.day} · worth ${S.log.reduce((a, l) => a + l[2], 0)}c`, 1044, 126, 13, TEAL, 'left', false);
-  let y = 156;
+  rrect(1024, 110, 242, 522, 18, 'rgba(255,253,244,.95)', INK);
+  text('LAKE LEDGER', 1044, 134, 20, INK);
+  text(`Day ${S.day}/7 · worth ${S.log.reduce((a, l) => a + l[2], 0)}c`, 1044, 157, 13, TEAL, 'left', false);
+  let y = 184;
   for (const [n, w, v] of S.log.slice(0, 6)) {
     fishShape(1066, y, 40, '#4fa8a0', '#ffe8b3', 1, false);
     text(n.length > 18 ? n.slice(0, 18) + '…' : n, 1096, y - 8, 13, INK);
     text(`${w} · ${v}c`, 1096, y + 9, 12, '#8a6d3b', 'left', false);
-    y += 42;
+    y += 34;
   }
   text('8 BOSS CATCHES', 1044, y + 6, 15, CORAL); y += 30;
   BOSSES.forEach((b, i) => {
     text(S.bosses.has(i) ? '✓' : '○', 1046, y, 15, S.bosses.has(i) ? TEAL : '#b09a6a');
     text(b, 1070, y, 12.5, S.bosses.has(i) ? INK : '#8a7a55');
-    y += 21;
+    y += 18;
   });
   y += 8; text('RACE TO THE LEGEND', 1044, y, 14, '#7a2e5a'); y += 24;
   text('YOU', 1044, y, 12, INK); bar(1090, y - 7, 118, 14, S.bosses.size / 8, TEAL);
@@ -243,22 +265,27 @@ function drawHUD() {
   text('ROKO', 1044, y, 12, INK); bar(1090, y - 7, 118, 14, S.rivalBosses / 8, '#7a2e5a');
   text(`${S.rivalBosses}/8`, 1248, y, 12, INK, 'right');
   // bottom: tension + zones + chips
-  rrect(14, 648, 996, 138, 18, 'rgba(255,253,244,.95)', INK);
+  rrect(14, 642, 996, 112, 18, 'rgba(255,253,244,.95)', INK);
   const tcol = S.tension >= 90 ? CORAL : S.tension >= 45 ? '#2e9e5b' : GOLD;
-  text(S.phase === 'fight' ? `LINE TENSION ${Math.round(S.tension)}% — ${S.tension >= 90 ? 'RELEASE! SHE WILL SNAP IT!' : 'GREEN ZONE DRAINS HER'}` : 'LINE TENSION', 36, 674, 20, tcol);
-  text(`FISH STAMINA ${Math.max(0, Math.round(S.fishHp))}%`, 988, 674, 16, TEAL, 'right');
-  rrect(36, 690, 952, 30, 15, '#e8dcc0');
-  rrect(36 + 952 * .45, 690, 952 * .40, 30, 4, 'rgba(46,158,91,.45)');
-  rrect(36 + 952 * .95, 690, 952 * .05, 30, 4, 'rgba(228,87,46,.75)');
-  if (S.tension > 0) rrect(36, 690, Math.max(28, 952 * S.tension / 100), 30, 15, tcol);
-  text('45%', 36 + 952 * .45, 736, 12, '#2e9e5b', 'center'); text('85%', 36 + 952 * .85, 736, 12, '#2e9e5b', 'center');
-  text('SNAP 100%', 988, 736, 12, CORAL, 'right');
+  text(S.phase === 'fight' ? `LINE TENSION ${Math.round(S.tension)}% — ${S.tension >= 90 ? 'RELEASE! SHE WILL SNAP IT!' : 'GREEN ZONE DRAINS HER'}` : 'LINE TENSION', 36, 664, 20, tcol);
+  text(`FISH STAMINA ${Math.max(0, Math.round(S.fishHp))}%`, 988, 664, 16, TEAL, 'right');
+  rrect(36, 678, 952, 28, 15, '#e8dcc0');
+  rrect(36 + 952 * .45, 678, 952 * .40, 28, 4, 'rgba(46,158,91,.45)');
+  rrect(36 + 952 * .95, 678, 952 * .05, 28, 4, 'rgba(228,87,46,.75)');
+  if (S.tension > 0) rrect(36, 678, Math.max(28, 952 * S.tension / 100), 28, 15, tcol);
+  text('45%', 36 + 952 * .45, 716, 12, '#2e9e5b', 'center'); text('85%', 36 + 952 * .85, 716, 12, '#2e9e5b', 'center');
+  text('SNAP 100%', 988, 716, 12, CORAL, 'right');
   ZONES.forEach((z, i) => {
     const x = 36 + i * 178;
-    rrect(x, 748, 168, 30, 10, i === S.zone ? TEAL : '#efe3c2', INK);
-    text(`${i + 1} ${z.name}`, x + 84, 763, 11.5, i === S.zone ? '#fffdf4' : INK, 'center');
+    rrect(x, 722, 168, 26, 10, i === S.zone ? TEAL : '#efe3c2', INK);
+    text(`${i + 1} ${z.name}`, x + 84, 735, 11.5, i === S.zone ? '#fffdf4' : INK, 'center');
   });
-  text(`${BAITS[S.bait]} (Q) · DEX (M) · SHOP (S)`, 988, 763, 13, INK, 'right');
+  text(`${BAITS[S.bait]} (Q) · DEX (M) · SHOP (S)`, 988, 735, 13, INK, 'right');
+  rrect(84, 596, 222, 32, 16, PAPER, INK);
+  text(`★ KAPTEN ROKO · BOSSES ${S.rivalBosses}/8`, 195, 613, 14, '#7a2e5a', 'center');
+  // 5) footer content counts, giant
+  rrect(0, 760, W, 40, 0, INK);
+  text('36 NAMED FISH · 8 BOSS CATCHES · 4 SPOTS · 4 BAITS · 5 RODS · 7 DAYS', 640, 781, 24, '#ffd166', 'center');
   if (S.msg) { rrect(340, 596, 600, 40, 20, 'rgba(23,58,58,.92)'); text(S.msg, 640, 616, 17, '#ffd166', 'center'); }
 }
 
