@@ -20,24 +20,25 @@ import { buildDossier } from './vendor/makefun-game.ts';
 import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTES, INDEX_HTML_MAX_BYTES, type DossierCaps } from './vendor/makefun-game.ts';
 
 
-// REEL OR DROWN entry configuration — this entry's own authored settings.
+// TIDE LEDGER entry configuration — this entry's own authored settings.
 const ENTRY = {
-  title: 'REEL OR DROWN — 36 Named Fish, 8 Boss Catches, and the Lake Gets Angrier Every Cast',
+  title: 'TIDE LEDGER — 48 Named Fish, 6 Bosses, and Every Release Raises the Price',
   competition: 'best-fishing-game-20261213-1200',
   cover: 'screenshots/1-play.jpg',
   canvas: { width: 1280, height: 800 },
-  namedFish: 36,
-  bossCatches: 8,
-  spots: 4,
-  baits: 4,
-  rods: 5,
+  namedFish: 48,
+  bosses: 6,
+  spots: 6,
+  baits: 5,
+  rods: 6,
   days: 7,
-  rule: 'Every cast makes the lake angrier — and angry water wakes her 8 bosses',
-  counterplay: 'CHUM line -18% anger +3% · FEINT surge = 0% stamina -8% · sell log chain to LEGEND LANCE 1600c',
-  rival: 'KAPTEN ROKO',
-  legend: 'OLD MOTHER OF THE DEEP',
+  rule: 'Every fish you release raises the price of the next catch +10% — a snapped line resets it to x1.0',
+  economy: 'one path only: coins arrive when the crate sells at market, at the standing witness multiplier',
+  counterplay: 'HOLD/SLACK tension, CHUM line -18 anger +4, FEINT surge = 0 stamina -8, LET GO gains a witness',
+  rival: 'SABLE MARA',
+  legend: 'PEARL MOTHER',
 } as const;
-console.log(`handing in ${ENTRY.title} (${ENTRY.namedFish} named fish, ${ENTRY.bossCatches} boss catches, ${ENTRY.rods} rods, rival ${ENTRY.rival})`);
+console.log(`handing in ${ENTRY.title} (${ENTRY.namedFish} named fish, ${ENTRY.bosses} bosses, ${ENTRY.rods} rods, rival ${ENTRY.rival})`);
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';

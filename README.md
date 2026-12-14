@@ -4,20 +4,21 @@
 [![rank](https://make.fun/badge/best-fishing-game-20261213-1200/irwan11795/reel-or-drown-fishing/rank.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
 [![reward](https://make.fun/badge/best-fishing-game-20261213-1200/irwan11795/reel-or-drown-fishing/reward.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
 
-**REEL OR DROWN — 36 Named Fish, 8 Boss Catches, and the Lake Gets Angrier Every Cast**
+**TIDE LEDGER — 48 Named Fish, 6 Bosses, and Every Release Raises the Price**
 
-**The one rule: every cast makes the lake angrier — and angry water wakes her 8 bosses.** Every cast and catch feeds the LAKE ANGER meter; an angrier lake throws bigger, wilder fish. Each fight shows its PLAN in-frame (42 kg × 10c = BANK +420c, you lose 0 — hold too long and the line snaps at 100%, losing it all) and the fish's intent, NEXT then THEN (surge, then dive). Counterplay answers the intent: CHUM dumps 18% line tension at +3% anger, FEINT baits her surge into empty water so it adds 0% and her stamina drops 8%. Cast into 4 spots with 4 baits, hook on the bite, then ride the tension meter: hold to reel and the line climbs toward 100%, release and it falls; keep it in the green 45–85% zone to drain the fish. The winning day is a chain you can read in-frame: banked coins + sell the log + BELL RINGER 210c + OLD MOTHER 420c buys the LEGEND LANCE (1,600c). Fill the 36-fish dex, climb 5 rods from BAMBOO TWIG (0c) through REED & TWINE (120c), LANTERN OAK (340c) and BELL-BRONZE ROD (780c) to LEGEND LANCE (1,600c) over 7 days, and land OLD MOTHER OF THE DEEP — 42 kg — before rival KAPTEN ROKO lands his.
+**The one rule: every fish you release raises the price of the next catch +10% — a snapped line resets it to x1.0.** Released fish become witnesses; the witness multiplier (1 + 0.1 per witness) prices everything in your crate. Landing pays nothing by itself — coins only arrive when you sell the crate at market, at the multiplier standing at that moment, so every landing is a choice: crate it, or let it go and raise every price. Each fight shows its PLAN in-frame (40 kg x 12c x 1.5 = BANK IF LANDED +720c at market; snap and the witnesses scatter, losing the +240c bonus) and the fish's intent, NEXT then THEN (surge, then dive). Counterplay answers the intent: HOLD reels and tension climbs toward your rod's real snap point (100% + rod margin), SLACK eases it off, CHUM dumps 18 tension for +4 anger, FEINT baits the surge into empty water so it adds 0 and her stamina drops 8. Six spots each hide one boss that starts hooking once lake anger passes its threshold — all six can really be caught. The winning day is a chain you can read in-frame: sell the crate 302c x 1.2 = +362c, IRON JAW +686c, PEARL MOTHER +720c = 2,152c, enough for the TIDE SCEPTER (2,000c, snap 122%). Fill the 48-fish dex, climb 6 rods and 5 baits (real snap margins, real boss-attract and tension-damp numbers) over 7 days, and land 3 bosses before rival SABLE MARA lands hers.
 
-**36 named fish · 8 boss catches · 4 spots · 4 baits · 5 rods · 7 days**
+**48 named fish · 6 bosses · 6 spots · 5 baits · 6 rods · 7 days**
 
 ## Play
 
 Open `game/index.html` in a desktop browser (serve the folder, e.g. `node serve.ts`, then http://localhost:8080).
 
 - HOLD SPACE / mouse to charge a cast, release to throw · press on the ! to hook
-- In a fight: HOLD to reel (tension up), RELEASE to ease off — green 45–85% drains the fish, 100% snaps
-- C — CHUM (line −18%, anger +3%) · X — FEINT (her surge adds 0%, stamina −8%)
-- M — fish dex · S — rod shop (L sells the day's log) · F — back to fishing · 1–4 — pick a zone · Q — switch bait · R — restart
+- In a fight: HOLD to reel (tension up), SLACK to ease off — green 45–85% drains the fish, snap at 100% + rod margin
+- C — CHUM (line −18, anger +4) · X — FEINT (her surge adds 0, stamina −8)
+- On landing: SPACE/K crates the fish · G lets it go (+1 witness, prices +10%)
+- M — fish dex & market crate (L sells the crate) · S — rod & bait shop · F — back to fishing · 1–6 — pick a spot / buy a rod · Q — switch bait · R — restart
 
 ## Run it
 
