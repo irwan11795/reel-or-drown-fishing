@@ -25,8 +25,10 @@
 //   Buying a bait spends coins, marks it owned and equips it; Q then cycles
 //   only through owned baits. Every bait in the footer is obtainable.
 // - The week is real: the clock runs 08:00-20:00, then the day rolls over.
-//   Rival SABLE MARA lands a boss every other day. First to 3 bosses wins;
-//   if day 7 ends (or she reaches 3) first, you lose. Win/lose is a state.
+//   Rival SABLE MARA starts at 0 and lands a boss at the end of days 3, 5
+//   and 7, so every day of the week is playable and her third boss only
+//   arrives as day 7 ends. First to 3 bosses wins; land your third before
+//   20:00 on day 7 or she takes the week. Win/lose is a state.
 'use strict';
 
 const W = 1280, H = 800;
@@ -80,6 +82,7 @@ const BAITS = [ // attract: added boss-hook chance. damp: tension-climb multipli
   { name: 'WITNESS ROE', price: 180, attract: 0.24, damp: 0.78 },
 ];
 const DAYS = 7;
+const RIVAL_DAYS = [3, 5, 7]; // SABLE MARA lands a boss as each of these days ends (20:00)
 const SPECIES = SPOTS.reduce((n, s) => n + s.fish.length, 0); // 48
 
 // ---------- state ----------
@@ -88,7 +91,7 @@ const S = {
   day: 1, clock: 8 * 60, coins: 120, witnesses: 0, anger: 20,
   spot: 0, rod: 0, ownedRods: [true, false, false, false, false, false],
   bait: 0, ownedBaits: [true, false, false, false, false],
-  crate: [], dex: new Set(), bossesLanded: [], rivalBosses: 1,
+  crate: [], dex: new Set(), bossesLanded: [], rivalBosses: 0,
   phase: 'idle', // idle | cast | wait | fight | landed
   castPower: 0, biteAt: 0, fish: null, tension: 0, dist: 0, stamina: 100,
   intent: ['SURGE', 'DIVE'], intentTimer: 0, chum: 3, feintCd: 0, msg: '',
@@ -169,11 +172,16 @@ function advanceTime(dt) {
   if (S.over) return;
   S.clock += dt * 2; // 2 game-minutes per real second; a day runs 08:00-20:00
   if (S.clock >= 20 * 60) {
+    const endedDay = S.day;
     S.day += 1; S.clock = 8 * 60; S.chum = 3;
-    // SABLE MARA lands a boss at the end of every even day.
-    if (S.day % 2 === 1 && S.day <= DAYS + 1 && S.rivalBosses < 3) {
+    // SABLE MARA lands a boss as days 3, 5 and 7 end — never mid-week early,
+    // so days 5-7 stay playable and her third boss lands only with the
+    // end of day 7. Preset check: on day 4 she therefore stands at 1/3.
+    if (RIVAL_DAYS.includes(endedDay) && S.rivalBosses < 3) {
       S.rivalBosses += 1;
-      S.msg = `Day ${Math.min(S.day, DAYS)}: SABLE MARA landed a boss overnight — rival ${S.rivalBosses}/3, you ${S.bossesLanded.length}/3.`;
+      S.msg = endedDay >= DAYS
+        ? `Day ${DAYS} ended: SABLE MARA landed her third boss — rival ${S.rivalBosses}/3, you ${S.bossesLanded.length}/3.`
+        : `Day ${S.day}: SABLE MARA landed a boss as day ${endedDay} ended — rival ${S.rivalBosses}/3, you ${S.bossesLanded.length}/3.`;
     } else if (S.day <= DAYS) S.msg = `Day ${S.day} of ${DAYS}. First to 3 bosses wins the week.`;
     checkEnd();
   }
@@ -379,7 +387,8 @@ function drawActions() {
   verbs.forEach(([a, b], i) => chip(16 + i * 196, 655, 188, a, b,
     i === 4 ? (S.phase === 'landed' ? GOLD : '#d8d2c0') : '#fff', i === 4 && S.phase !== 'landed' ? '#8a8474' : INK));
   rr(1004, 655, 260, 52, 10, INK);
-  text(`RIVAL SABLE MARA ${S.rivalBosses}/3`, 1134, 672, 17, '#ffe9a8', 'center', 900);
+  const nextRival = RIVAL_DAYS.find(d => d >= S.day);
+  text(`SABLE MARA ${S.rivalBosses}/3 · DAY ${nextRival ?? DAYS} END`, 1134, 672, 16, '#ffe9a8', 'center', 900);
   text(`YOU ${S.bossesLanded.length}/3 · first to 3 wins the week`, 1134, 694, 14, '#fff', 'center', 700);
 }
 function drawFooter() {
@@ -512,6 +521,8 @@ canvas.addEventListener('pointerup', () => { keys['mouse'] = false; dispatchEven
 
 // ---------- screenshot presets (deterministic states of the real game) ----------
 // Timeline, Day 4, one coherent progression 2 -> 3 -> 4 -> 1:
+// Rival stands at 1/3 on day 4 — she landed her first boss as day 3 ended
+// (RIVAL_DAYS 3/5/7, starting from 0); her next lands as day 5 ends.
 // 09:10 dex/market: coins 384, witnesses 2 (x1.2), crate base 302c.
 // 13:20 shop: crate sold 302 x 1.2 = +362c, coins 746, witnesses 3 after a release.
 // 15:40 fight IRON JAW 35kg: witnesses 4 (x1.4), plan 35x14x1.4 = 686c, coins 746.
