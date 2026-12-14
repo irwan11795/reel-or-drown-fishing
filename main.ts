@@ -28,7 +28,11 @@ const ENTRY = {
   canvas: { width: 1280, height: 800 },
   namedFish: 36,
   bossCatches: 8,
+  spots: 4,
+  baits: 4,
   rods: 5,
+  days: 7,
+  rule: 'Every cast makes the lake angrier — and angry water wakes her 8 bosses',
   rival: 'KAPTEN ROKO',
   legend: 'OLD MOTHER OF THE DEEP',
 } as const;

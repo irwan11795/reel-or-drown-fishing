@@ -6,7 +6,9 @@
 
 **REEL OR DROWN — 36 Named Fish, 8 Boss Catches, and the Lake Gets Angrier Every Cast**
 
-Every cast feeds the LAKE ANGER meter — and an angrier lake throws bigger, wilder fish and wakes its 8 boss catches. Cast into 4 zones, hook on the bite, then ride the tension meter: hold to reel and the line climbs toward 100%, release and it falls; keep it in the green 45–85% zone to drain the fish. Fill the 36-fish dex, climb 5 rods from BAMBOO TWIG to LEGEND LANCE, and land OLD MOTHER OF THE DEEP — 42 kg — before rival KAPTEN ROKO lands his.
+**The one rule: every cast makes the lake angrier — and angry water wakes her 8 bosses.** Every cast and catch feeds the LAKE ANGER meter; an angrier lake throws bigger, wilder fish. Each fight shows its PLAN in-frame (42 kg × 10c = BANK +420c, you lose 0 — hold too long and the line snaps at 100%, losing it all) and the fish's intent, NEXT then THEN (surge, then dive). Cast into 4 spots with 4 baits, hook on the bite, then ride the tension meter: hold to reel and the line climbs toward 100%, release and it falls; keep it in the green 45–85% zone to drain the fish. Fill the 36-fish dex, climb 5 rods from BAMBOO TWIG to LEGEND LANCE over 7 days, and land OLD MOTHER OF THE DEEP — 42 kg — before rival KAPTEN ROKO lands his.
+
+**36 named fish · 8 boss catches · 4 spots · 4 baits · 5 rods · 7 days**
 
 ## Play
 
